@@ -7,6 +7,8 @@
 - `main.py`: 主程序入口
 - `pyproject.toml`: 项目配置文件
 - `pixel_renderer.py`: 像素渲染API模块
+- `mcp_service.py`: MCP服务封装模块
+- `pixel_display_mcp.py`: 基于stdio的MCP服务，用于显示像素文件
 
 ## 像素渲染API
 
@@ -68,6 +70,83 @@ rendered_image = renderer.render(graya_data.flatten(), width, height, PixelForma
 # 显示或保存图像
 renderer.save(rendered_image, "output.png")
 ```
+
+## MCP服务
+
+本项目还提供了一个基于FastAPI的MCP服务，可以通过HTTP接口远程调用像素渲染功能。
+
+### API端点
+
+- `GET /` - 根路径，返回服务信息
+- `GET /health` - 健康检查
+- `GET /formats` - 获取所有支持的像素格式
+- `POST /render` - 渲染像素数据
+- `POST /render/file` - 通过文件上传渲染像素数据
+
+### 启动服务
+
+```bash
+uvicorn mcp_service:app --host 0.0.0.0 --port 8000
+```
+
+### 使用示例
+
+使用curl调用渲染接口:
+
+```bash
+# 准备像素数据并进行base64编码
+# 发送POST请求
+curl -X POST "http://localhost:8000/render" \
+     -H "Content-Type: application/json" \
+     -d '{
+           "data": "base64_encoded_pixel_data",
+           "width": 200,
+           "height": 150,
+           "pixel_format": "RGB",
+           "dtype": "uint8"
+         }'
+```
+
+## 基于stdio的MCP服务
+
+本项目提供了一个基于stdio的MCP服务，专门用于解析文件名中的像素信息并显示图像。
+
+### 文件命名规范
+
+文件名格式：`name-<width>x<height>.<format>`
+
+示例：
+- `texture-256x256.rgb565` - 256x256的RGB565格式图像
+- `image-1920x1080.rgba8888` - 1920x1080的RGBA8888格式图像
+- `frame-640x480.gray` - 640x480的灰度图像
+
+### 启动服务
+
+```bash
+uv run python pixel_display_mcp.py
+```
+
+### 使用方法
+
+通过MCP协议调用 [display_pixel_file](file:///d:/project/mcpproj/renderTools/mcp-tool-project/pixel_display_mcp.py#L132-L149) 工具，传入文件路径参数：
+
+```json
+{
+  "file_path": "path/to/texture-256x256.rgb565"
+}
+```
+
+## FastMCP服务
+
+本项目也支持使用FastMCP框架构建的服务，提供了与stdio版本相同的功能。
+
+### 启动FastMCP服务
+
+```bash
+uv run python pixel_display_mcp.py
+```
+
+FastMCP服务将自动检测运行环境并选择合适的通信方式（stdio或HTTP）。
 
 ## 安装依赖
 
